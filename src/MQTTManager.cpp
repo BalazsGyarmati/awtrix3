@@ -577,6 +577,25 @@ void MQTTManager_::setup()
             if (DEBUG_MODE)
                 DEBUG_PRINTLN(F("Warning: /cacert.pem not found, TLS may fail"));
         }
+        // Optional client certificate for brokers that require mutual TLS.
+        // Both files or neither: a certificate without its key is useless.
+        bool hasCert = LittleFS.exists("/client.crt");
+        bool hasKey = LittleFS.exists("/client.key");
+        if (hasCert && hasKey) {
+            File certFile = LittleFS.open("/client.crt", "r");
+            String clientCert = certFile.readString();
+            certFile.close();
+            File keyFile = LittleFS.open("/client.key", "r");
+            String clientKey = keyFile.readString();
+            keyFile.close();
+            // MbedTLSClient copies both buffers, so the Strings may go.
+            tlsClient.setClientCert(clientCert.c_str(), clientKey.c_str());
+            if (DEBUG_MODE)
+                DEBUG_PRINTLN(F("Client certificate loaded from /client.crt and /client.key"));
+        } else if (hasCert || hasKey) {
+            if (DEBUG_MODE)
+                DEBUG_PRINTLN(F("Warning: only one of /client.crt and /client.key found, no client certificate used"));
+        }
         mqtt = new HAMqtt(tlsClient, device, 26);
     } else {
         mqtt = new HAMqtt(espClient, device, 26);
