@@ -422,6 +422,67 @@ static void flameRender(int16_t x, int16_t y)
     }
 }
 
+// ######## Snow effect for the temperature box ########
+// At TEMP_SNOW_MAX and below, snow falls behind the white number onto a snow-covered
+// bottom row. Shares the ink and guard masks with the flame effect.
+#define SNOW_ROW_MS 180 // time a flake needs to fall one row
+#define SNOW_CYCLE 12   // rows until a flake starts over; more than the box height, so there are gaps
+#define SNOW_INK 0xFFFFFF
+
+struct SnowFlake
+{
+    uint8_t col;
+    uint8_t start;  // row offset within the cycle
+    uint8_t bright; // near flakes are brighter than far ones
+};
+
+static const SnowFlake snowFlakes[] = {
+    {0, 0, 190}, {2, 5, 115}, {6, 3, 190}, {7, 8, 115}, {1, 9, 115}, {4, 10, 190}, {6, 11, 115}, {8, 5, 190}};
+
+static const uint32_t snowGround[FLAME_W] = {
+    0xAFCBF8, 0x9EB9E9, 0x7897CF, 0xA1BCEB, 0xB0CCF9, 0x7F9ED5, 0x89A8DC, 0xB8D1FF, 0x8FADE0};
+
+static void snowPixel(int16_t x, int16_t y, int c, int r, uint8_t level)
+{
+    if (r < 0 || r >= FLAME_H - 1 || !level)
+        return;
+    if ((flameInk[r] | flameGuard[r]) & (1 << c))
+        return;
+    DisplayManager.drawPixel(x + c, y + r, ((uint32_t)scale8(150, level) << 16) | ((uint32_t)scale8(190, level) << 8) | level);
+}
+
+static void snowRender(int16_t x, int16_t y, int degreeX)
+{
+    // Position in 1/256 rows, derived from the clock so that the speed does not depend
+    // on how often the app is drawn.
+    const uint32_t cycleMs = (uint32_t)SNOW_CYCLE * SNOW_ROW_MS;
+    uint32_t phase = (millis() % cycleMs) * 256 / SNOW_ROW_MS;
+
+    for (const SnowFlake &flake : snowFlakes)
+    {
+        int pos = (phase + flake.start * 256) % (SNOW_CYCLE * 256);
+        int row = (pos >> 8) - 2;
+        uint8_t frac = pos & 0xFF;
+        // A flake between two rows lights both, which makes the fall look smooth.
+        snowPixel(x, y, flake.col, row, scale8(flake.bright, 255 - frac));
+        snowPixel(x, y, flake.col, row + 1, scale8(flake.bright, frac));
+    }
+
+    for (uint8_t c = 0; c < FLAME_W; c++)
+        DisplayManager.drawPixel(x + c, y + FLAME_H - 1, snowGround[c]);
+
+    for (uint8_t r = 0; r < FLAME_H; r++)
+    {
+        for (uint8_t c = 0; c < FLAME_W; c++)
+        {
+            if (flameInk[r] & (1 << c))
+                DisplayManager.drawPixel(x + c, y + r, SNOW_INK);
+        }
+    }
+    // With two digits and a minus sign the degree symbol sits right next to the box.
+    DisplayManager.drawPixel(x + degreeX, y, SNOW_INK);
+}
+
 // Helper function to get temperature color based on gradient
 uint32_t getTempColor(float temp)
 {
@@ -491,6 +552,14 @@ void drawTemperatureBox(int16_t x, int16_t y, uint8_t timeMode)
         flameBuildMasks(tempInt, temp_str, offset, degreeX, minusX, minusW);
         flameTick(constrain((tempInt - TEMP_FLAME_MIN) * 32, 0, 255));
         flameRender(x, y);
+        return;
+    }
+
+    // Cold enough for snow: compared against the rounded value as well.
+    if (TEMP_SNOW && tempInt <= TEMP_SNOW_MAX)
+    {
+        flameBuildMasks(tempInt, temp_str, offset, degreeX, minusX, minusW);
+        snowRender(x, y, degreeX);
         return;
     }
 

@@ -48,6 +48,8 @@ extern bool SHOW_TIME;
 extern bool SHOW_TEMPTIME;
 extern bool TEMP_FLAME;
 extern uint8_t TEMP_FLAME_MIN;
+extern bool TEMP_SNOW;
+extern int8_t TEMP_SNOW_MAX;
 extern bool SHOW_DATE;
 extern bool SHOW_WEATHER;
 extern bool SHOW_BAT;

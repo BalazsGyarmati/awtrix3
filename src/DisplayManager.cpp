@@ -2077,6 +2077,8 @@ String DisplayManager_::getSettings()
   doc["TTIM"] = SHOW_TEMPTIME;
   doc["TFLM"] = TEMP_FLAME;
   doc["TFLT"] = TEMP_FLAME_MIN;
+  doc["TSNW"] = TEMP_SNOW;
+  doc["TSNT"] = TEMP_SNOW_MAX;
   doc["DAT"] = SHOW_DATE;
   doc["HUM"] = SHOW_HUM;
   doc["TEMP"] = SHOW_TEMP;
@@ -2161,6 +2163,8 @@ void DisplayManager_::setNewSettings(const char *json)
   SHOW_TEMPTIME = doc.containsKey("TTIM") ? doc["TTIM"].as<bool>() : SHOW_TEMPTIME;
   TEMP_FLAME = doc.containsKey("TFLM") ? doc["TFLM"].as<bool>() : TEMP_FLAME;
   TEMP_FLAME_MIN = doc.containsKey("TFLT") ? doc["TFLT"].as<uint8_t>() : TEMP_FLAME_MIN;
+  TEMP_SNOW = doc.containsKey("TSNW") ? doc["TSNW"].as<bool>() : TEMP_SNOW;
+  TEMP_SNOW_MAX = doc.containsKey("TSNT") ? doc["TSNT"].as<int8_t>() : TEMP_SNOW_MAX;
   SHOW_DATE = doc.containsKey("DAT") ? doc["DAT"].as<bool>() : SHOW_DATE;
   SHOW_HUM = doc.containsKey("HUM") ? doc["HUM"].as<bool>() : SHOW_HUM;
   SHOW_TEMP = doc.containsKey("TEMP") ? doc["TEMP"].as<bool>() : SHOW_TEMP;
